@@ -31,6 +31,9 @@ test("connects to the configured broker and disconnects", async (t) => {
 
   await service.connect();
   assert.equal(connect.mock.calls[0].arguments[0], "mqtt://mqtt.test:1883");
+  const options = connect.mock.calls[0].arguments[1] as mqtt.IClientOptions;
+  assert.equal(options.username, "user");
+  assert.equal(options.password, "secret");
 
   await service.disconnect();
   assert.equal(client.endAsync.mock.callCount(), 1);

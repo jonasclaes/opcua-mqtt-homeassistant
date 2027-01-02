@@ -13,3 +13,5 @@ renovate.json
 coverage
 src/testing
 **/*.test.ts
+home-assistant-app
+repository.yaml

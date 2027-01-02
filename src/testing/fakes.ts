@@ -41,6 +41,7 @@ export const createFakeConfigService = (): ConfigService => ({
   getOpcuaUrl: () => "opc.tcp://opcua.test:4840",
   getOpcuaRootPath: () => ROOT_PATH,
   getMqttUrl: () => "mqtt://mqtt.test:1883",
+  getMqttCredentials: () => ({ username: "user", password: "secret" }),
 });
 
 export const createFakeMqttService = () => {
