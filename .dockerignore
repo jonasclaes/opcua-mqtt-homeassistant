@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.idea
+node_modules
+.env
+.env.*
+Dockerfile
+.dockerignore
+.releaserc.json
+renovate.json
+*.log
+coverage
+src/testing
+**/*.test.ts

@@ -21,3 +21,16 @@ while the bridge is offline.
 pnpm install
 pnpm test
 ```
+
+## Container images
+
+Images are published to `ghcr.io/jonasclaes/opcua-mqtt-homeassistant`:
+
+| Trigger        | Tags                                                |
+| -------------- | --------------------------------------------------- |
+| Push to `main` | `latest`, `<commit sha>` and, on a release, `1.2.3` |
+| Pull request   | `<commit sha>`, `pr-<number>`                       |
+
+Versions follow from the [conventional commits](https://www.conventionalcommits.org)
+on `main`: `fix:` is a patch, `feat:` a minor and `feat!:` or `BREAKING CHANGE:` a
+major release. Other types, such as `chore:`, don't create a release.
