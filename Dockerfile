@@ -1,5 +1,7 @@
 # Multi-stage build for minimal image size
-FROM node:24-alpine AS builder
+# The dependencies contain no native code, so install them on the native platform
+# instead of emulating the target platform
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@12.31.0 --activate

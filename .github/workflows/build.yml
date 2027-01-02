@@ -74,6 +74,7 @@ jobs:
         with:
           ref: ${{ env.COMMIT_SHA }}
           persist-credentials: false
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         if: env.PUSH == 'true'
@@ -92,16 +93,22 @@ jobs:
             type=raw,value=${{ env.COMMIT_SHA }}
             type=raw,value=latest,enable=${{ github.event_name == 'push' }}
             type=ref,event=pr
+          labels: |
+            io.hass.type=app
+            io.hass.arch=aarch64|amd64
+            io.hass.version=${{ needs.version.outputs.version || env.COMMIT_SHA }}
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          platforms: linux/amd64,linux/arm64
           push: ${{ env.PUSH }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Creates the git tag and GitHub release once the image is available
+  # Creates the git tag and GitHub release once the image is available, and commits
+  # the new version to the Home Assistant app so users are offered the update
   release:
     needs: [version, image]
     if: needs.version.outputs.version != ''

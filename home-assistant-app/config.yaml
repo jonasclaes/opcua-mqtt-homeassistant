@@ -1,0 +1,23 @@
+name: OPC UA to MQTT bridge
+# Updated automatically on every release, must match a published image tag
+version: "0.2.0"
+slug: opcua_mqtt_homeassistant
+description: Connects lights on an OPC UA server to Home Assistant through MQTT
+url: https://github.com/jonasclaes/opcua-mqtt-homeassistant
+image: ghcr.io/jonasclaes/opcua-mqtt-homeassistant
+arch:
+  - amd64
+  - aarch64
+# The image has its own init (dumb-init)
+init: false
+stage: experimental
+services:
+  - mqtt:want
+options:
+  opcua_root_path: ns=3;s="SmartHome_Data"
+schema:
+  opcua_url: match(^opc\.tcp://.+$)
+  opcua_root_path: str
+  mqtt_url: match(^mqtts?://.+$)?
+  mqtt_username: str?
+  mqtt_password: password?

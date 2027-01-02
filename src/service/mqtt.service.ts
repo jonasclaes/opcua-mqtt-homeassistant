@@ -28,7 +28,9 @@ export const createMqttService = async (
 
   const connect = async () => {
     const mqttUrl = configService.getMqttUrl();
+    const { username, password } = configService.getMqttCredentials();
     const options: IClientOptions = {
+      ...(username && { username, password }),
       reconnectPeriod: 1000,
       clientId: `opcua-mqtt-homeassistant-${uuid.v4()}`,
       // Published by the broker when the bridge disappears unexpectedly
@@ -40,7 +42,8 @@ export const createMqttService = async (
       },
     };
 
-    logger.info(`connecting to MQTT broker at ${configService.getMqttUrl()}`);
+    // The URL can contain credentials, so only log the host
+    logger.info(`connecting to MQTT broker at ${new URL(mqttUrl).host}`);
     client = await mqtt.connectAsync(mqttUrl, options);
     logger.info("connected to MQTT broker");
 

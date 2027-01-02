@@ -1,0 +1,3 @@
+name: OPC UA to MQTT bridge
+url: https://github.com/jonasclaes/opcua-mqtt-homeassistant
+maintainer: Jonas Claes
