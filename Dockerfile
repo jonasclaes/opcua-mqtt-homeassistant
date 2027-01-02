@@ -1,7 +1,7 @@
 # Multi-stage build for minimal image size
 # The dependencies contain no native code, so install them on the native platform
 # instead of emulating the target platform
-FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS builder
 
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
@@ -19,7 +19,7 @@ RUN pnpm install --frozen-lockfile --prod
 COPY . .
 
 # Production stage
-FROM node:24-alpine
+FROM node:26-alpine
 
 # Install dumb-init for proper signal handling
 RUN apk add --no-cache dumb-init
