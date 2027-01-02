@@ -81,7 +81,7 @@ export const createMqttService = async (
 
   // Only attached after the initial connection, so it only sees reconnects
   const setupReconnectListener = () => {
-    client.on("connect", async () => {
+    client?.on("connect", async () => {
       logger.info("reconnected to MQTT broker");
       try {
         await publishAvailability("online");

@@ -9,6 +9,7 @@ import {
   SecurityPolicy,
   TimestampsToReturn,
   type ClientSession,
+  type DataValue,
   type MonitoringParametersOptions,
   type ReadValueIdOptions,
 } from "node-opcua";
@@ -81,7 +82,7 @@ export const createOpcuaService = async (
     return dataValue.value.value;
   };
 
-  const writeValue = async (nodeId: string, value: unknown) => {
+  const writeValue = async (nodeId: string, value: DataValue) => {
     const session = await getSession();
     const result = await session.write({
       nodeId,

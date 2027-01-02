@@ -113,6 +113,10 @@ export const createEntityService = async (
     );
     const deviceName = await retrieveDeviceName(entitySystemName);
 
+    if (!deviceManufacturer || !deviceModel || !deviceVersion || !deviceType) {
+      return null;
+    }
+
     if (
       supportedDevices
         .filter((device) => device.manufacturer === deviceManufacturer)
@@ -153,8 +157,8 @@ export const createEntityService = async (
         ResultMask.TypeDefinition,
     });
 
-    const entitySystemNames = browseResult.references.map((reference) =>
-      reference.browseName.name.toString()
+    const entitySystemNames = (browseResult.references ?? []).flatMap(
+      (reference) => reference.browseName.name ?? []
     );
 
     const opcuaEntities = await Promise.all(
