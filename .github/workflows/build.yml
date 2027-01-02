@@ -26,12 +26,11 @@ jobs:
         with:
           ref: ${{ env.COMMIT_SHA }}
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24 # same as the Dockerfile
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@24 # same as the Dockerfile
+          cache: true
+          require-lockfile: true
       - run: pnpm exec tsc
       - run: pnpm test
 
@@ -49,12 +48,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 26 # required by semantic-release
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@26 # required by semantic-release
+          cache: true
+          require-lockfile: true
       - id: version
         run: pnpm exec semantic-release --dry-run
         env:
@@ -88,10 +86,11 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           flavor: latest=false
+          # The first tag also becomes the image's version label
           tags: |
+            type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.version != '' }}
             type=raw,value=${{ env.COMMIT_SHA }}
             type=raw,value=latest,enable=${{ github.event_name == 'push' }}
-            type=raw,value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.version != '' }}
             type=ref,event=pr
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -113,12 +112,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 26 # required by semantic-release
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          runtime: node@26 # required by semantic-release
+          cache: true
+          require-lockfile: true
       - run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ github.token }}
