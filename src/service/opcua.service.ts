@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import {
   AttributeIds,
   ClientMonitoredItem,
@@ -128,6 +129,10 @@ export const createOpcuaService = async (
         `opcua subscription with id ${subscription.subscriptionId} terminated`
       );
     });
+
+    // Rejects when creating the subscription fails. Disconnecting while it is
+    // still being created would crash the process.
+    await once(subscription, "started");
   };
 
   const subscribeToValueChanges = async <T>(
