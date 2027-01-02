@@ -23,6 +23,7 @@ export const createApp = async (logger: Logger) => {
     logger.info("app is running");
 
     const entities = await entityService.discoverEntities();
+    await entityService.keepEntitiesRegistered(entities);
     await entityService.registerEntities(entities);
 
     await waitForTerminationSignal();

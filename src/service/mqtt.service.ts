@@ -8,6 +8,7 @@ import mqtt, {
 import type { Logger } from "../logging/logger.ts";
 import type { ConfigService } from "./config.service.ts";
 import * as uuid from "uuid";
+import { BRIDGE_AVAILABILITY_TOPIC } from "../util/topic-builder.ts";
 
 export type MqttService = Awaited<ReturnType<typeof createMqttService>>;
 
@@ -22,12 +23,21 @@ export const createMqttService = async (
 ) => {
   let client: mqtt.MqttClient | null = null;
   let messageHandlers: Record<string, MessageHandlerFunc[]> = {};
+  const reconnectHandlers: (() => Promise<void> | void)[] = [];
+  let disconnecting = false;
 
   const connect = async () => {
     const mqttUrl = configService.getMqttUrl();
     const options: IClientOptions = {
       reconnectPeriod: 1000,
       clientId: `opcua-mqtt-homeassistant-${uuid.v4()}`,
+      // Published by the broker when the bridge disappears unexpectedly
+      will: {
+        topic: BRIDGE_AVAILABILITY_TOPIC,
+        payload: Buffer.from("offline"),
+        qos: 1,
+        retain: true,
+      },
     };
 
     logger.info(`connecting to MQTT broker at ${configService.getMqttUrl()}`);
@@ -35,6 +45,54 @@ export const createMqttService = async (
     logger.info("connected to MQTT broker");
 
     setupMessageListener();
+    setupReconnectListener();
+
+    await publishAvailability("online");
+    await setupAvailabilityCorrection();
+  };
+
+  const publishAvailability = async (availability: "online" | "offline") => {
+    await publish(BRIDGE_AVAILABILITY_TOPIC, availability, {
+      qos: 1,
+      retain: true,
+    });
+  };
+
+  // The broker can take a while to notice that a previous connection is dead.
+  // Its late "offline" will would otherwise overwrite our "online" for good.
+  const setupAvailabilityCorrection = async () => {
+    registerMessageHandler(
+      BRIDGE_AVAILABILITY_TOPIC,
+      async (_topic, message) => {
+        if (disconnecting || message.toString() !== "offline") return;
+
+        try {
+          await publishAvailability("online");
+        } catch (err) {
+          logger.error(`failed to correct availability: ${err}`);
+        }
+      }
+    );
+    await subscribe(BRIDGE_AVAILABILITY_TOPIC);
+  };
+
+  // Only attached after the initial connection, so it only sees reconnects
+  const setupReconnectListener = () => {
+    client.on("connect", async () => {
+      logger.info("reconnected to MQTT broker");
+      try {
+        await publishAvailability("online");
+        for (const handler of reconnectHandlers) {
+          await handler();
+        }
+      } catch (err) {
+        logger.error(`failed to handle MQTT reconnect: ${err}`);
+      }
+    });
+  };
+
+  const registerReconnectHandler = (handler: () => Promise<void> | void) => {
+    reconnectHandlers.push(handler);
   };
 
   const disconnect = async () => {
@@ -44,6 +102,12 @@ export const createMqttService = async (
     }
 
     logger.info("disconnecting from MQTT broker");
+    disconnecting = true;
+    // While offline this publish would wait for a reconnect, and the broker has
+    // already published the will
+    if (client.connected) {
+      await publishAvailability("offline");
+    }
     await client.endAsync();
     logger.info("disconnected from MQTT broker");
   };
@@ -109,5 +173,6 @@ export const createMqttService = async (
     publish,
     subscribe,
     registerMessageHandler,
+    registerReconnectHandler,
   };
 };

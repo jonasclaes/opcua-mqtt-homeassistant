@@ -1,4 +1,5 @@
 import {
+  BRIDGE_AVAILABILITY_TOPIC,
   buildHomeAssistantCommandTopicName,
   buildHomeAssistantStateTopicName,
 } from "../../util/topic-builder.ts";
@@ -19,11 +20,10 @@ export type HomeAssistantDiscoveryPayloadDevice = {
 };
 
 export type HomeAssistantDiscoveryPayloadAvailability = {
-  availability_topic?: string;
-  availability_mode?: string;
-  availability_template?: string;
+  topic: string;
   payload_available?: string;
   payload_not_available?: string;
+  value_template?: string;
 };
 
 export type HomeAssistantDiscoveryPayloadOrigin = {
@@ -34,7 +34,7 @@ export type HomeAssistantDiscoveryPayloadOrigin = {
 
 export type HomeAssistantDiscoveryPayloadBase = {
   device: HomeAssistantDiscoveryPayloadDevice;
-  availability?: HomeAssistantDiscoveryPayloadAvailability;
+  availability?: HomeAssistantDiscoveryPayloadAvailability[];
   origin: HomeAssistantDiscoveryPayloadOrigin;
   qos?: number;
 };
@@ -83,6 +83,13 @@ export const createHomeAssistantDiscoveryPayloadFromEntity = (
       sw_version: "0.1.0",
       url: "https://github.com/jonasclaes/opcua-mqtt-homeassistant",
     },
+    availability: [
+      {
+        topic: BRIDGE_AVAILABILITY_TOPIC,
+        payload_available: "online",
+        payload_not_available: "offline",
+      },
+    ],
     qos: 2,
   };
 

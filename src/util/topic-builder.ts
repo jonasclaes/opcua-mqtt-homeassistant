@@ -1,5 +1,11 @@
 import type { Entity } from "../model/entity.ts";
 
+// Home Assistant publishes "online" here when it has (re)started (birth message)
+export const HOME_ASSISTANT_STATUS_TOPIC = "homeassistant/status";
+
+// The bridge publishes its own "online"/"offline" availability here
+export const BRIDGE_AVAILABILITY_TOPIC = "opcua-mqtt-homeassistant/status";
+
 const convertEntityTypeToHomeAssistantEntityType = (entity: Entity) => {
   if (entity.type === "LIGHT") {
     return "light";

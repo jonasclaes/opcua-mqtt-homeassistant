@@ -18,6 +18,7 @@ import {
   buildHomeAssistantCommandTopicName,
   buildHomeAssistantConfigTopicName,
   buildHomeAssistantStateTopicName,
+  HOME_ASSISTANT_STATUS_TOPIC,
 } from "../util/topic-builder.ts";
 
 export type EntityService = Awaited<ReturnType<typeof createEntityService>>;
@@ -29,6 +30,7 @@ export const createEntityService = async (
   mqttService: MqttService
 ) => {
   const rootPath = configService.getOpcuaRootPath();
+  const lastStateMessages = new Map<string, string>();
 
   const retrieveDeviceManufacturer = async (entitySystemName: string) => {
     return await opcuaService.readValue<string>(
@@ -309,6 +311,18 @@ export const createEntityService = async (
     }
   };
 
+  const publishState = async (entity: Entity, message: string) => {
+    lastStateMessages.set(entity.systemName, message);
+
+    // Retained, so Home Assistant also receives the state when it only
+    // subscribes to the topic after this message was published.
+    await mqttService.publish(
+      buildHomeAssistantStateTopicName(entity),
+      message,
+      { retain: true }
+    );
+  };
+
   const registerOpcuaMessageHandlers = async (entity: Entity) => {
     if (entity.type === "LIGHT") {
       const statePath = createPathBuilder(rootPath)
@@ -318,8 +332,6 @@ export const createEntityService = async (
       await opcuaService.subscribeToValueChanges<object>(
         statePath,
         async (value) => {
-          const stateTopic = buildHomeAssistantStateTopicName(entity);
-
           if (entity.capabilities.includes("brightness")) {
             if (!("on" in value)) return;
             if (!("brightness" in value)) return;
@@ -335,7 +347,7 @@ export const createEntityService = async (
               }: ${JSON.stringify(msg)}`
             );
 
-            await mqttService.publish(stateTopic, JSON.stringify(msg));
+            await publishState(entity, JSON.stringify(msg));
             return;
           }
 
@@ -352,19 +364,16 @@ export const createEntityService = async (
               }: ${JSON.stringify(msg)}`
             );
 
-            await mqttService.publish(stateTopic, JSON.stringify(msg));
+            await publishState(entity, JSON.stringify(msg));
           }
         }
       );
     }
   };
 
-  const registerEntity = async (entity: Entity) => {
+  const publishDiscoveryConfig = async (entity: Entity) => {
     const configTopic = buildHomeAssistantConfigTopicName(entity);
     const configPayload = createHomeAssistantDiscoveryPayloadFromEntity(entity);
-
-    await registerMqttMessageHandlers(entity);
-    await registerOpcuaMessageHandlers(entity);
 
     logger.info(
       `registering entity ${entity.systemName} with Home Assistant via MQTT`
@@ -372,14 +381,60 @@ export const createEntityService = async (
     await mqttService.publish(configTopic, JSON.stringify(configPayload));
   };
 
+  const registerEntity = async (entity: Entity) => {
+    await registerMqttMessageHandlers(entity);
+    await registerOpcuaMessageHandlers(entity);
+    await publishDiscoveryConfig(entity);
+  };
+
   const registerEntities = async (entities: Entity[]) => {
     await Promise.all(entities.map((entity) => registerEntity(entity)));
     logger.info(`registered ${entities.length} entities with Home Assistant`);
+  };
+
+  // Only republishes: the MQTT and OPC UA handlers from the initial registration
+  // are still active, and adding them again would execute every command twice.
+  const reregisterEntity = async (entity: Entity) => {
+    await publishDiscoveryConfig(entity);
+
+    const lastStateMessage = lastStateMessages.get(entity.systemName);
+    if (lastStateMessage !== undefined) {
+      await publishState(entity, lastStateMessage);
+    }
+  };
+
+  const reregisterEntities = async (entities: Entity[]) => {
+    try {
+      await Promise.all(entities.map((entity) => reregisterEntity(entity)));
+      logger.info(
+        `reregistered ${entities.length} entities with Home Assistant`
+      );
+    } catch (err) {
+      logger.error(`failed to reregister entities: ${err}`);
+    }
+  };
+
+  const keepEntitiesRegistered = async (entities: Entity[]) => {
+    mqttService.registerMessageHandler(
+      HOME_ASSISTANT_STATUS_TOPIC,
+      async (_topic: string, message: Buffer) => {
+        if (message.toString() !== "online") return;
+
+        logger.info("Home Assistant came online, reregistering entities");
+        await reregisterEntities(entities);
+      }
+    );
+
+    // Home Assistant may have come online while we were disconnected
+    mqttService.registerReconnectHandler(() => reregisterEntities(entities));
+
+    await mqttService.subscribe(HOME_ASSISTANT_STATUS_TOPIC);
   };
 
   return {
     discoverEntities,
     registerEntity,
     registerEntities,
+    keepEntitiesRegistered,
   };
 };
