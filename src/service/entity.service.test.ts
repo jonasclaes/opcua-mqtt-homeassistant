@@ -84,6 +84,7 @@ describe("state updates", () => {
     await opcua.emitChange(STATUS_PATH, { on: true, brightness: 40 });
 
     const last = mqtt.published.at(-1);
+    assert.ok(last);
     assert.equal(last.topic, STATE_TOPIC);
     assert.deepEqual(JSON.parse(last.message), { state: "ON", brightness: 40 });
   });
@@ -94,7 +95,7 @@ describe("state updates", () => {
 
     await opcua.emitChange(STATUS_PATH, { on: false, brightness: 40 });
 
-    assert.deepEqual(JSON.parse(mqtt.published.at(-1).message), {
+    assert.deepEqual(JSON.parse(mqtt.published.at(-1)!.message), {
       state: "OFF",
     });
   });

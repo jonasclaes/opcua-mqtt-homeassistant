@@ -93,6 +93,7 @@ describe("availability", () => {
     await service.connect();
 
     const options = connect.mock.calls[0].arguments[1] as mqtt.IClientOptions;
+    assert.ok(options.will);
     assert.equal(options.will.topic, TOPIC);
     assert.equal(options.will.payload.toString(), "offline");
     assert.equal(options.will.retain, true);

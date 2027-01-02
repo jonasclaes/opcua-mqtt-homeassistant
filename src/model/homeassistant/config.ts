@@ -118,4 +118,6 @@ export const createHomeAssistantDiscoveryPayloadFromEntity = (
 
     return payload;
   }
+
+  throw new Error(`unsupported entity type: ${entity.type}`);
 };
