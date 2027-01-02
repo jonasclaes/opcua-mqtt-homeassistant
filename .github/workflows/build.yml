@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          runtime: node@24 # same as the Dockerfile
+          runtime: node@26 # same as the Dockerfile
           cache: true
           require-lockfile: true
       - run: pnpm exec tsc
